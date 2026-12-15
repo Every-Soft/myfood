@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>myFood – Nutrient Tracker</title>
+<meta name="description" content="A free little nutrient tracker. Log what you eat and drink, see your percentage of daily reference values. No account, works offline, your data stays in your browser.">
+<style>
+  :root{--bg:#101820;--card:#182635;--card2:#1f3348;--text:#f2f5f7;--muted:#9fb3c8;--orange:#f59e0b;--teal:#14b8a6;--border:#2b435c;--danger:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;max-width:920px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--orange),var(--teal));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#101820}
+  h1{font-size:24px;margin:0}.tagline{color:var(--muted);font-size:14px;margin:2px 0 0}
+  select,input{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:15px}
+  main{max-width:920px;margin:0 auto;padding:0 20px 32px;display:grid;gap:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  button{cursor:pointer;border:1px solid var(--border);background:var(--card2);color:var(--text);border-radius:10px;padding:10px 18px;font-size:16px}
+  button:hover{filter:brightness(1.15)}
+  button.active{background:var(--orange);color:#101820;font-weight:700;border-color:var(--orange)}
+  button.primary{background:var(--teal);color:#06231f;font-weight:800;border-color:var(--teal)}
+  button.small{padding:5px 10px;font-size:14px}
+  button.danger{color:var(--danger)}
+  h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:18px 0 8px;color:var(--muted)}
+  .addrow{display:grid;grid-template-columns:2fr 1fr 1.2fr auto;gap:10px}
+  @media(max-width:640px){.addrow{grid-template-columns:1fr 1fr}}
+  .nutrient{margin:10px 0}
+  .nutrient .row{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+  .nutrient .pct{font-weight:800;font-variant-numeric:tabular-nums}
+  .nutrient .amt{color:var(--muted);font-size:13px}
+  .bar{height:12px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:4px}
+  .bar>div{height:100%;background:linear-gradient(90deg,var(--teal),var(--orange));border-radius:99px;transition:width .3s}
+  .bar>div.over{background:var(--danger)}
+  .checks{display:flex;flex-wrap:wrap;gap:8px}
+  .checks label{background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:6px 12px;font-size:14px;cursor:pointer}
+  ul.entries{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  ul.entries li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card2);border-radius:8px;padding:8px 12px;font-size:15px}
+  .empty,.note{color:var(--muted);font-size:14px;line-height:1.5}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .grid label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border)}
+  th{color:var(--muted)}
+  .chart{display:grid;gap:6px;margin-top:8px}
+  .chart .crow{display:grid;grid-template-columns:92px 1fr 64px;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
+  .data-row{display:flex;gap:10px;flex-wrap:wrap}
+  footer{max-width:920px;margin:0 auto;padding:0 20px 36px;color:var(--muted);font-size:14px;text-align:center;display:grid;gap:8px}
+  footer a{color:var(--orange)}
+  .msg{min-height:20px;text-align:center;color:var(--teal);font-size:14px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">F</div>
+    <div><h1>myFood</h1><p class="tagline" data-i18n="tagline"></p></div>
+  </div>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option>
+    <option value="fr">Français</option><option value="it">Italiano</option><option value="zh">中文</option>
+    <option value="hi">हिन्दी</option><option value="ru">Русский</option>
+  </select>
+</header>
+<main>
+  <nav class="tabs">
+    <button id="tabToday" class="active" data-i18n="today"></button>
+    <button id="tabStats" data-i18n="stats"></button>
+  </nav>
+  <section id="viewToday" style="display:grid;gap:16px">
+    <div class="card">
+      <h2 data-i18n="addFood"></h2>
+      <div class="addrow">
+        <input id="foodSearch" list="foodList">
+        <datalist id="foodList"></datalist>
+        <input id="amount" type="number" min="1" step="any" value="200">
+        <select id="unit"><option value="g">g / ml</option><option value="portion" data-i18n="portion"></option></select>
+        <button id="addBtn" class="primary" data-i18n="add"></button>
+      </div>
+      <p class="note" id="portionHint"></p>
+      <details>
+        <summary data-i18n="customFood" style="cursor:pointer"></summary>
+        <p class="note" data-i18n="customHint"></p>
+        <div class="grid" id="customGrid"></div>
+        <p><button id="customBtn" class="small" data-i18n="saveFood"></button></p>
+      </details>
+    </div>
+    <div class="card">
+      <h2><span data-i18n="today"></span> · <span id="todayDate"></span></h2>
+      <div id="coreNutrients"></div>
+      <h3 data-i18n="myNutrients"></h3>
+      <div id="extraNutrients"></div>
+      <h3 data-i18n="chooseNutrients"></h3>
+      <p class="note" data-i18n="chooseHint"></p>
+      <div class="checks" id="nutrientChecks"></div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="entries"></h2>
+      <ul class="entries" id="entries"></ul>
+      <p class="empty" id="entriesEmpty" data-i18n="noEntries"></p>
+      <p><button id="finishDay" data-i18n="finishDay"></button></p>
+      <p class="note" data-i18n="finishHint"></p>
+    </div>
+  </section>
+  <section id="viewStats" class="hidden" style="display:grid;gap:16px">
+    <div class="card">
+      <h2 data-i18n="stats"></h2>
+      <div id="statsSummary"></div>
+      <h3 data-i18n="last7"></h3>
+      <div class="chart" id="chart7"></div>
+      <h3 data-i18n="averages"></h3>
+      <div style="overflow-x:auto"><table id="avgTable"></table></div>
+      <h3 data-i18n="history"></h3>
+      <div style="overflow-x:auto"><table id="historyTable"></table></div>
+      <p class="empty" id="statsEmpty" data-i18n="noStats"></p>
+    </div>
+    <div class="card">
+      <h2 data-i18n="yourData"></h2>
+      <p class="note" data-i18n="dataHint"></p>
+      <div class="data-row">
+        <button id="exportBtn" data-i18n="export"></button>
+        <button id="importBtn" data-i18n="import"></button>
+        <input id="importFile" type="file" accept="application/json" class="hidden">
+      </div>
+      <p class="msg" id="msg"></p>
+    </div>
+  </section>
+  <p class="note" data-i18n="disclaimer"></p>
+</main>
+<footer>
+  <div>myFood · Every-Soft · MIT License</div>
+  <div><span data-i18n="donate"></span> <a href="https://www.paypal.me/MLehnen611" target="_blank" rel="noopener">paypal.me/MLehnen611</a></div>
+</footer>
+<script>
+"use strict";
+const LANGS=["en","de","es","fr","it","zh","hi","ru"];
+// Nutrient order is also the order of the value arrays in FOODS (per 100 g / 100 ml).
+// ref = daily reference value (EU labelling / DGE approximation, guidance only).
+const NUTRIENTS=[
+{id:"water",unit:"ml",ref:2000,core:1,names:["Water","Wasser","Agua","Eau","Acqua","水","पानी","Вода"]},
+{id:"energy",unit:"kcal",ref:2000,core:1,max:1,names:["Energy","Energie","Energía","Énergie","Energia","能量","ऊर्जा","Энергия"]},
+{id:"carbs",unit:"g",ref:260,core:1,names:["Carbohydrates","Kohlenhydrate","Carbohidratos","Glucides","Carboidrati","碳水化合物","कार्बोहाइड्रेट","Углеводы"]},
+{id:"fat",unit:"g",ref:70,core:1,max:1,names:["Fat","Fett","Grasa","Lipides","Grassi","脂肪","वसा","Жиры"]},
+{id:"protein",unit:"g",ref:50,core:1,names:["Protein","Eiweiß","Proteína","Protéines","Proteine","蛋白质","प्रोटीन","Белки"]},
+{id:"fiber",unit:"g",ref:30,core:1,names:["Fiber","Ballaststoffe","Fibra","Fibres","Fibre","膳食纤维","फाइबर","Клетчатка"]},
+{id:"sugar",unit:"g",ref:50,core:1,max:1,names:["Sugar","Zucker","Azúcar","Sucre","Zucchero","糖","चीनी","Сахар"]},
+{id:"salt",unit:"g",ref:6,core:1,max:1,names:["Salt","Salz","Sal","Sel","Sale","盐","नमक","Соль"]},
+{id:"potassium",unit:"mg",ref:3500,names:["Potassium","Kalium","Potasio","Potassium","Potassio","钾","पोटेशियम","Калий"]},
+{id:"calcium",unit:"mg",ref:1000,names:["Calcium","Kalzium","Calcio","Calcium","Calcio","钙","कैल्शियम","Кальций"]},
+{id:"magnesium",unit:"mg",ref:375,names:["Magnesium","Magnesium","Magnesio","Magnésium","Magnesio","镁","मैग्नीशियम","Магний"]},
+{id:"iron",unit:"mg",ref:14,names:["Iron","Eisen","Hierro","Fer","Ferro","铁","लोहा","Железо"]},
+{id:"zinc",unit:"mg",ref:10,names:["Zinc","Zink","Zinc","Zinc","Zinco","锌","जिंक","Цинк"]},
+{id:"vitC",unit:"mg",ref:80,names:["Vitamin C","Vitamin C","Vitamina C","Vitamine C","Vitamina C","维生素C","विटामिन C","Витамин C"]},
+{id:"vitD",unit:"µg",ref:20,names:["Vitamin D","Vitamin D","Vitamina D","Vitamine D","Vitamina D","维生素D","विटामिन D","Витамин D"]},
+{id:"vitB12",unit:"µg",ref:2.5,names:["Vitamin B12","Vitamin B12","Vitamina B12","Vitamine B12","Vitamina B12","维生素B12","विटामिन B12","Витамин B12"]},
+{id:"vitA",unit:"µg",ref:800,names:["Vitamin A","Vitamin A","Vitamina A","Vitamine A","Vitamina A","维生素A","विटामिन A","Витамин A"]},
+{id:"vitE",unit:"mg",ref:12,names:["Vitamin E","Vitamin E","Vitamina E","Vitamine E","Vitamina E","维生素E","विटामिन E","Витамин E"]},
+{id:"vitK",unit:"µg",ref:75,names:["Vitamin K","Vitamin K","Vitamina K","Vitamine K","Vitamina K","维生素K","विटामिन K","Витамин K"]},
+{id:"folate",unit:"µg",ref:200,names:["Folate","Folsäure","Folato","Folates","Folati","叶酸","फोलेट","Фолат"]},
+{id:"vitB6",unit:"mg",ref:1.4,names:["Vitamin B6","Vitamin B6","Vitamina B6","Vitamine B6","Vitamina B6","维生素B6","विटामिन B6","Витамин B6"]},
+{id:"vitB1",unit:"mg",ref:1.1,names:["Vitamin B1","Vitamin B1","Vitamina B1","Vitamine B1","Vitamina B1","维生素B1","विटामिन B1","Витамин B1"]},
+{id:"vitB2",unit:"mg",ref:1.4,names:["Vitamin B2","Vitamin B2","Vitamina B2","Vitamine B2","Vitamina B2","维生素B2","विटामिन B2","Витамин B2"]},
+{id:"niacin",unit:"mg",ref:16,names:["Niacin (B3)","Niacin (B3)","Niacina (B3)","Niacine (B3)","Niacina (B3)","烟酸 (B3)","नियासिन (B3)","Ниацин (B3)"]},
+{id:"phosphorus",unit:"mg",ref:700,names:["Phosphorus","Phosphor","Fósforo","Phosphore","Fosforo","磷","फॉस्फोरस","Фосфор"]},
+{id:"selenium",unit:"µg",ref:55,names:["Selenium","Selen","Selenio","Sélénium","Selenio","硒","सेलेनियम","Селен"]},
+{id:"iodine",unit:"µg",ref:150,names:["Iodine","Jod","Yodo","Iode","Iodio","碘","आयोडीन","Йод"]}
+];
+const I18N={
+en:{tagline:"Nutrient Tracker – see your day in percent.",today:"Today",stats:"Statistics",addFood:"Add food or drink",searchFood:"Search, e.g. milk or goulash soup",portion:"Portion(s)",add:"Add",customFood:"Add your own food",customHint:"Name and values per 100 g / 100 ml. Empty fields count as 0.",saveFood:"Save food",myNutrients:"My nutrients",chooseNutrients:"Choose your nutrients",chooseHint:"The most important ones are always on top. Pick the vitamins and minerals you care about – everyone has a different focus.",entries:"Today's entries",noEntries:"Nothing logged yet today.",finishDay:"Finish day (archive & reset)",finishHint:"A new day starts automatically: yesterday moves into the statistics and today starts at zero.",last7:"Last 7 days – energy (% of daily reference)",averages:"Averages (% of daily reference)",history:"History",noStats:"No finished days yet. Finish a day and it will appear here.",yourData:"Your data",dataHint:"Everything stays in your browser (localStorage). Export a backup or import one.",export:"Export JSON",import:"Import JSON",disclaimer:"Note: All values are approximate reference values (EU labelling / DGE guidance), not medical advice. Food values are typical averages and can vary by product.",donate:"Free tool. If it helps you, a small donation is welcome:",perPortion:"1 portion =",name:"Name",day:"Day",days:"days",avg7:"Ø 7 days",avg30:"Ø 30 days",allDays:"Ø all",ofRef:"of daily reference",added:"Added.",saved:"Saved.",imported:"Imported.",unknownFood:"Please pick a food from the list or add it as your own food.",archived:"Day archived. A fresh day starts at zero.",entriesCount:"entries"},
+de:{tagline:"Nährstoff-Tracker – dein Tag in Prozent.",today:"Heute",stats:"Statistik",addFood:"Essen oder Trinken eintragen",searchFood:"Suchen, z. B. Milch oder Gulaschsuppe",portion:"Portion(en)",add:"Hinzufügen",customFood:"Eigenes Lebensmittel hinzufügen",customHint:"Name und Werte pro 100 g / 100 ml. Leere Felder zählen als 0.",saveFood:"Lebensmittel speichern",myNutrients:"Meine Nährstoffe",chooseNutrients:"Nährstoffe auswählen",chooseHint:"Die wichtigsten stehen immer oben. Wähle die Vitamine und Mineralien, auf die du achtest – jeder hat einen anderen Fokus.",entries:"Heutige Einträge",noEntries:"Heute noch nichts eingetragen.",finishDay:"Tag abschließen (archivieren & zurücksetzen)",finishHint:"Ein neuer Tag beginnt automatisch: Gestern wandert in die Statistik, heute startet bei null.",last7:"Letzte 7 Tage – Energie (% vom Tagesbedarf)",averages:"Durchschnitte (% vom Tagesbedarf)",history:"Verlauf",noStats:"Noch keine abgeschlossenen Tage. Schließe einen Tag ab, dann erscheint er hier.",yourData:"Deine Daten",dataHint:"Alles bleibt in deinem Browser (localStorage). Exportiere eine Sicherung oder importiere eine.",export:"JSON exportieren",import:"JSON importieren",disclaimer:"Hinweis: Alle Werte sind ungefähre Richtwerte (EU-Kennzeichnung / DGE-Orientierung), keine medizinische Beratung. Lebensmittelwerte sind typische Durchschnitte und können je nach Produkt abweichen.",donate:"Kostenloses Tool. Wenn es dir hilft, freue ich mich über eine kleine Spende:",perPortion:"1 Portion =",name:"Name",day:"Tag",days:"Tage",avg7:"Ø 7 Tage",avg30:"Ø 30 Tage",allDays:"Ø alle",ofRef:"vom Tagesbedarf",added:"Hinzugefügt.",saved:"Gespeichert.",imported:"Importiert.",unknownFood:"Bitte ein Lebensmittel aus der Liste wählen oder als eigenes Lebensmittel hinzufügen.",archived:"Tag archiviert. Ein frischer Tag startet bei null.",entriesCount:"Einträge"},
+es:{tagline:"Registro de nutrientes: tu día en porcentaje.",today:"Hoy",stats:"Estadísticas",addFood:"Añadir comida o bebida",searchFood:"Buscar, p. ej. leche",portion:"Porción(es)",add:"Añadir",customFood:"Añadir tu propio alimento",customHint:"Nombre y valores por 100 g / 100 ml. Los campos vacíos cuentan como 0.",saveFood:"Guardar alimento",myNutrients:"Mis nutrientes",chooseNutrients:"Elige tus nutrientes",chooseHint:"Los más importantes siempre están arriba. Elige las vitaminas y minerales que te importan.",entries:"Entradas de hoy",noEntries:"Nada registrado hoy todavía.",finishDay:"Terminar el día (archivar y reiniciar)",finishHint:"Un nuevo día empieza automáticamente: ayer pasa a las estadísticas y hoy empieza en cero.",last7:"Últimos 7 días: energía (% de la referencia diaria)",averages:"Promedios (% de la referencia diaria)",history:"Historial",noStats:"Aún no hay días terminados.",yourData:"Tus datos",dataHint:"Todo permanece en tu navegador (localStorage).",export:"Exportar JSON",import:"Importar JSON",disclaimer:"Nota: todos los valores son referencias aproximadas, no consejo médico.",donate:"Herramienta gratuita. Si te ayuda, una pequeña donación es bienvenida:",perPortion:"1 porción =",name:"Nombre",day:"Día",days:"días",avg7:"Ø 7 días",avg30:"Ø 30 días",allDays:"Ø todo",ofRef:"de la referencia diaria",added:"Añadido.",saved:"Guardado.",imported:"Importado.",unknownFood:"Elige un alimento de la lista o añádelo como propio.",archived:"Día archivado. Un nuevo día empieza en cero.",entriesCount:"entradas"},
+fr:{tagline:"Suivi des nutriments : ta journée en pourcentage.",today:"Aujourd'hui",stats:"Statistiques",addFood:"Ajouter un aliment ou une boisson",searchFood:"Rechercher, p. ex. lait",portion:"Portion(s)",add:"Ajouter",customFood:"Ajouter ton propre aliment",customHint:"Nom et valeurs pour 100 g / 100 ml. Les champs vides comptent pour 0.",saveFood:"Enregistrer l'aliment",myNutrients:"Mes nutriments",chooseNutrients:"Choisis tes nutriments",chooseHint:"Les plus importants sont toujours en haut. Choisis les vitamines et minéraux qui comptent pour toi.",entries:"Entrées du jour",noEntries:"Rien d'enregistré aujourd'hui.",finishDay:"Terminer la journée (archiver et réinitialiser)",finishHint:"Une nouvelle journée commence automatiquement : hier passe dans les statistiques, aujourd'hui repart à zéro.",last7:"7 derniers jours : énergie (% de la référence quotidienne)",averages:"Moyennes (% de la référence quotidienne)",history:"Historique",noStats:"Aucune journée terminée pour le moment.",yourData:"Tes données",dataHint:"Tout reste dans ton navigateur (localStorage).",export:"Exporter JSON",import:"Importer JSON",disclaimer:"Note : toutes les valeurs sont des références approximatives, pas un avis médical.",donate:"Outil gratuit. S'il t'aide, un petit don est bienvenu :",perPortion:"1 portion =",name:"Nom",day:"Jour",days:"jours",avg7:"Ø 7 jours",avg30:"Ø 30 jours",allDays:"Ø tout",ofRef:"de la référence quotidienne",added:"Ajouté.",saved:"Enregistré.",imported:"Importé.",unknownFood:"Choisis un aliment dans la liste ou ajoute-le comme aliment personnel.",archived:"Journée archivée. Une nouvelle journée repart à zéro.",entriesCount:"entrées"},
+it:{tagline:"Tracker dei nutrienti: la tua giornata in percentuale.",today:"Oggi",stats:"Statistiche",addFood:"Aggiungi cibo o bevanda",searchFood:"Cerca, ad es. latte",portion:"Porzione(i)",add:"Aggiungi",customFood:"Aggiungi il tuo alimento",customHint:"Nome e valori per 100 g / 100 ml. I campi vuoti valgono 0.",saveFood:"Salva alimento",myNutrients:"I miei nutrienti",chooseNutrients:"Scegli i tuoi nutrienti",chooseHint:"I più importanti sono sempre in alto. Scegli le vitamine e i minerali che ti interessano.",entries:"Voci di oggi",noEntries:"Niente registrato oggi.",finishDay:"Chiudi la giornata (archivia e azzera)",finishHint:"Una nuova giornata inizia automaticamente: ieri va nelle statistiche, oggi riparte da zero.",last7:"Ultimi 7 giorni: energia (% del riferimento giornaliero)",averages:"Medie (% del riferimento giornaliero)",history:"Cronologia",noStats:"Nessuna giornata conclusa finora.",yourData:"I tuoi dati",dataHint:"Tutto resta nel tuo browser (localStorage).",export:"Esporta JSON",import:"Importa JSON",disclaimer:"Nota: tutti i valori sono riferimenti approssimativi, non consigli medici.",donate:"Strumento gratuito. Se ti aiuta, una piccola donazione è benvenuta:",perPortion:"1 porzione =",name:"Nome",day:"Giorno",days:"giorni",avg7:"Ø 7 giorni",avg30:"Ø 30 giorni",allDays:"Ø tutto",ofRef:"del riferimento giornaliero",added:"Aggiunto.",saved:"Salvato.",imported:"Importato.",unknownFood:"Scegli un alimento dall'elenco o aggiungilo come tuo alimento.",archived:"Giornata archiviata. Una nuova giornata riparte da zero.",entriesCount:"voci"},
+zh:{tagline:"营养追踪——用百分比看你的一天。",today:"今天",stats:"统计",addFood:"添加食物或饮料",searchFood:"搜索，例如牛奶",portion:"份",add:"添加",customFood:"添加自定义食物",customHint:"名称和每100克/100毫升的数值。空白为0。",saveFood:"保存食物",myNutrients:"我的营养素",chooseNutrients:"选择营养素",chooseHint:"最重要的始终在顶部。选择你关心的维生素和矿物质。",entries:"今日记录",noEntries:"今天还没有记录。",finishDay:"结束今天（归档并重置）",finishHint:"新的一天自动开始：昨天进入统计，今天从零开始。",last7:"最近7天——能量（每日参考值的%）",averages:"平均值（每日参考值的%）",history:"历史",noStats:"还没有已结束的日子。",yourData:"你的数据",dataHint:"所有数据都保存在你的浏览器中（localStorage）。",export:"导出 JSON",import:"导入 JSON",disclaimer:"注意：所有数值均为近似参考值，不是医疗建议。",donate:"免费工具。如果它对你有帮助，欢迎小额捐赠：",perPortion:"1份 =",name:"名称",day:"日期",days:"天",avg7:"Ø 7天",avg30:"Ø 30天",allDays:"Ø 全部",ofRef:"每日参考值",added:"已添加。",saved:"已保存。",imported:"已导入。",unknownFood:"请从列表中选择食物，或将其添加为自定义食物。",archived:"已归档。新的一天从零开始。",entriesCount:"条记录"},
+hi:{tagline:"पोषक तत्व ट्रैकर – आपका दिन प्रतिशत में।",today:"आज",stats:"आँकड़े",addFood:"खाना या पेय जोड़ें",searchFood:"खोजें, जैसे दूध",portion:"हिस्सा",add:"जोड़ें",customFood:"अपना खाना जोड़ें",customHint:"नाम और प्रति 100 ग्राम / 100 मिली मान। खाली फ़ील्ड 0 माने जाते हैं।",saveFood:"खाना सहेजें",myNutrients:"मेरे पोषक तत्व",chooseNutrients:"अपने पोषक तत्व चुनें",chooseHint:"सबसे महत्वपूर्ण हमेशा ऊपर रहते हैं। अपने लिए महत्वपूर्ण विटामिन और खनिज चुनें।",entries:"आज की प्रविष्टियाँ",noEntries:"आज अभी कुछ दर्ज नहीं है।",finishDay:"दिन समाप्त करें (संग्रह और रीसेट)",finishHint:"नया दिन अपने आप शुरू होता है: कल आँकड़ों में जाता है, आज शून्य से शुरू होता है।",last7:"पिछले 7 दिन – ऊर्जा (दैनिक संदर्भ का %)",averages:"औसत (दैनिक संदर्भ का %)",history:"इतिहास",noStats:"अभी कोई समाप्त दिन नहीं है।",yourData:"आपका डेटा",dataHint:"सब कुछ आपके ब्राउज़र में रहता है (localStorage)।",export:"JSON निर्यात करें",import:"JSON आयात करें",disclaimer:"नोट: सभी मान अनुमानित संदर्भ मान हैं, चिकित्सा सलाह नहीं।",donate:"मुफ़्त टूल। अगर यह आपकी मदद करता है, तो छोटा दान स्वागत योग्य है:",perPortion:"1 हिस्सा =",name:"नाम",day:"दिन",days:"दिन",avg7:"Ø 7 दिन",avg30:"Ø 30 दिन",allDays:"Ø सभी",ofRef:"दैनिक संदर्भ का",added:"जोड़ा गया।",saved:"सहेजा गया।",imported:"आयात किया गया।",unknownFood:"कृपया सूची से खाना चुनें या अपना खाना जोड़ें।",archived:"दिन संग्रहीत। नया दिन शून्य से शुरू होता है।",entriesCount:"प्रविष्टियाँ"},
+ru:{tagline:"Трекер питательных веществ — ваш день в процентах.",today:"Сегодня",stats:"Статистика",addFood:"Добавить еду или напиток",searchFood:"Поиск, напр. молоко",portion:"Порция(и)",add:"Добавить",customFood:"Добавить свой продукт",customHint:"Название и значения на 100 г / 100 мл. Пустые поля считаются 0.",saveFood:"Сохранить продукт",myNutrients:"Мои вещества",chooseNutrients:"Выберите вещества",chooseHint:"Самые важные всегда сверху. Выберите витамины и минералы, которые важны вам.",entries:"Записи за сегодня",noEntries:"Сегодня ещё ничего не записано.",finishDay:"Завершить день (архив и сброс)",finishHint:"Новый день начинается автоматически: вчера уходит в статистику, сегодня начинается с нуля.",last7:"Последние 7 дней — энергия (% от дневной нормы)",averages:"Средние значения (% от дневной нормы)",history:"История",noStats:"Завершённых дней пока нет.",yourData:"Ваши данные",dataHint:"Всё остаётся в вашем браузере (localStorage).",export:"Экспорт JSON",import:"Импорт JSON",disclaimer:"Примечание: все значения — приблизительные ориентиры, а не медицинская рекомендация.",donate:"Бесплатный инструмент. Если он помогает, небольшое пожертвование приветствуется:",perPortion:"1 порция =",name:"Название",day:"День",days:"дней",avg7:"Ø 7 дней",avg30:"Ø 30 дней",allDays:"Ø все",ofRef:"от дневной нормы",added:"Добавлено.",saved:"Сохранено.",imported:"Импортировано.",unknownFood:"Выберите продукт из списка или добавьте свой.",archived:"День архивирован. Новый день начинается с нуля.",entriesCount:"записей"}
+};
+// Typical average values per 100 g / 100 ml. portion = grams/ml of one typical portion.
+const FOODS=[
+{en:"Water",de:"Wasser",portion:250,pl:["glass","Glas"],v:[100,0,0,0,0,0,0,0,0,5,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+{en:"Milk (3.5% fat)",de:"Milch (3,5 % Fett)",portion:200,pl:["glass","Glas"],v:[87,64,4.8,3.5,3.3,0,4.8,0.1,150,120,12,0.05,0.4,1,0.1,0.4,40,0.06,0.5,5,0.04,0.04,0.18,0.1,93,1,5]},
+{en:"Goulash soup",de:"Gulaschsuppe",portion:300,pl:["bowl","Teller"],v:[85,65,5,3.5,3.5,0.8,1,0.9,300,20,15,0.8,1,5,0,0.5,50,0.5,5,10,0.1,0.05,0.1,2,80,5,2]},
+{en:"Wholegrain bread",de:"Vollkornbrot",portion:50,pl:["slice","Scheibe"],v:[40,210,38,2,7,7,2,1.1,250,40,60,2,1.5,0,0,0,0,1,5,30,0.15,0.2,0.1,3,180,5,2]},
+{en:"White bread / roll",de:"Weißbrot / Brötchen",portion:50,pl:["roll","Brötchen"],v:[35,265,52,3,8,3,3,1.2,120,30,25,1.2,0.8,0,0,0,0,0.5,2,20,0.05,0.15,0.08,2,90,3,2]},
+{en:"Cheese (Gouda)",de:"Käse (Gouda)",portion:30,pl:["slice","Scheibe"],v:[40,356,0,27,25,0,0,1.8,100,700,30,0.2,3.5,0,0.3,1.5,280,0.7,3,18,0.07,0.03,0.35,0.2,520,10,5]},
+{en:"Egg",de:"Ei",portion:60,pl:["piece","Stück"],v:[75,155,1,11,13,0,1,0.35,140,55,12,1.8,1.3,0,2.2,1.1,160,1.1,0.3,47,0.17,0.04,0.46,0.08,198,30,25]},
+{en:"Yogurt (plain, 3.5%)",de:"Joghurt (natur, 3,5 %)",portion:150,pl:["cup","Becher"],v:[87,66,4.7,3.5,3.5,0,4.7,0.1,155,120,12,0.05,0.5,0.5,0.05,0.4,35,0.05,0.4,7,0.05,0.04,0.2,0.1,95,1,5]},
+{en:"Quark (low-fat)",de:"Magerquark",portion:250,pl:["cup","Becher"],v:[80,67,4,0.3,12,0,4,0.1,115,90,11,0.1,0.6,0,0,0.8,5,0.01,0.2,12,0.06,0.03,0.3,0.1,160,3,3]},
+{en:"Apple",de:"Apfel",portion:150,pl:["piece","Stück"],v:[86,52,14,0.2,0.3,2.4,10,0,107,6,5,0.1,0.04,4.6,0,0,3,0.18,2.2,3,0.04,0.02,0.03,0.09,11,0,0]},
+{en:"Banana",de:"Banane",portion:120,pl:["piece","Stück"],v:[75,89,23,0.3,1.1,2.6,12,0,358,5,27,0.26,0.15,8.7,0,0,3,0.1,0.5,20,0.37,0.03,0.07,0.67,22,1,0]},
+{en:"Orange",de:"Orange",portion:150,pl:["piece","Stück"],v:[87,47,12,0.1,0.9,2.4,9,0,181,40,10,0.1,0.07,53,0,0,11,0.18,0,30,0.06,0.09,0.04,0.28,14,0,0]},
+{en:"Potatoes (boiled)",de:"Kartoffeln (gekocht)",portion:200,pl:["portion","Portion"],v:[79,77,17,0.1,2,2.1,0.8,0.01,379,12,23,0.8,0.3,12,0,0,0,0.01,2,16,0.3,0.08,0.03,1.1,57,0.3,0]},
+{en:"Rice (cooked)",de:"Reis (gekocht)",portion:200,pl:["portion","Portion"],v:[68,130,28,0.3,2.7,0.4,0.1,0.01,35,10,12,0.2,0.5,0,0,0,0,0.04,0,3,0.09,0.02,0.01,0.4,43,8,0]},
+{en:"Pasta (cooked)",de:"Nudeln (gekocht)",portion:200,pl:["portion","Portion"],v:[62,158,31,0.9,5.8,1.8,0.6,0.01,44,7,18,0.5,0.5,0,0,0,0,0.06,0,7,0.05,0.02,0.02,0.4,58,10,0]},
+{en:"Chicken breast",de:"Hähnchenbrust",portion:150,pl:["portion","Portion"],v:[65,165,0,3.6,31,0,0,0.18,256,15,29,1,1,0,0.2,0.3,21,0.3,0.3,4,0.6,0.07,0.12,13.7,228,22,5]},
+{en:"Beef (lean)",de:"Rindfleisch (mager)",portion:150,pl:["portion","Portion"],v:[62,180,0,8,26,0,0,0.18,350,18,24,2.6,6.3,0,0.1,2.6,10,0.5,1.5,8,0.45,0.08,0.25,5.5,200,20,5]},
+{en:"Salmon",de:"Lachs",portion:125,pl:["portion","Portion"],v:[64,208,0,13,20,0,0,0.15,363,9,27,0.3,0.6,0,11,3.2,58,1.1,0.1,25,0.64,0.23,0.38,8.5,250,24,20]},
+{en:"Oats",de:"Haferflocken",portion:50,pl:["portion","Portion"],v:[10,389,66,6.9,17,10.6,0,0.01,429,54,177,4.7,4,0,0,0,0,0.5,2,56,0.12,0.76,0.14,0.96,523,34,0]},
+{en:"Muesli",de:"Müsli",portion:60,pl:["bowl","Schale"],v:[8,380,60,8,10,8,18,0.1,450,80,120,3.5,2.5,2,0,0.2,20,1.5,5,40,0.2,0.4,0.3,2,350,15,2]},
+{en:"Butter",de:"Butter",portion:10,pl:["portion","Portion"],v:[16,717,0.1,81,0.9,0,0.1,0.03,24,24,2,0.02,0.09,0,1.5,0.17,684,2.3,7,3,0,0.01,0.03,0.04,24,1,0]},
+{en:"Olive oil",de:"Olivenöl",portion:10,pl:["tablespoon","Esslöffel"],v:[0,884,0,100,0,0,0,0,1,1,0,0.56,0,0,0,0,0,14.4,60,0,0,0,0,0,0,0,0]},
+{en:"Orange juice",de:"Orangensaft",portion:200,pl:["glass","Glas"],v:[88,45,10.4,0.2,0.7,0.2,8.4,0.01,200,11,11,0.2,0.05,50,0,0,10,0.04,0.1,30,0.04,0.09,0.03,0.4,17,0,0]},
+{en:"Coffee (black)",de:"Kaffee (schwarz)",portion:200,pl:["cup","Tasse"],v:[99,2,0,0,0.3,0,0,0.01,116,2,7,0.01,0.02,0,0,0,0,0,0,2,0,0.01,0.19,0.7,7,0,0]},
+{en:"Cola",de:"Cola",portion:330,pl:["can","Dose"],v:[89,42,10.6,0,0,0,10.6,0.01,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+{en:"Chocolate (milk)",de:"Schokolade (Vollmilch)",portion:25,pl:["row","Reihe"],v:[1,535,59,30,7.6,3.4,52,0.2,372,189,63,2.3,2.3,0,0.2,0.7,64,0.6,2,11,0.07,0.06,0.43,0.4,208,7,5]},
+{en:"Mixed nuts",de:"Nussmischung",portion:30,pl:["handful","Handvoll"],v:[3,607,14,54,20,7,4,0.02,600,120,200,3.5,3,1,0,0,2,15,10,80,0.3,0.4,0.2,3,450,20,0]},
+{en:"Lentils (cooked)",de:"Linsen (gekocht)",portion:200,pl:["portion","Portion"],v:[70,116,20,0.4,9,7.9,1.8,0.01,369,19,36,3.3,1.3,1.5,0,0,2,0.11,1.7,181,0.18,0.17,0.07,1.06,180,3,0]},
+{en:"Broccoli",de:"Brokkoli",portion:200,pl:["portion","Portion"],v:[89,34,6.6,0.4,2.8,2.6,1.7,0.08,316,47,21,0.73,0.41,89,0,0,31,0.78,102,63,0.18,0.07,0.12,0.64,66,2.5,0]},
+{en:"Carrot",de:"Karotte",portion:100,pl:["piece","Stück"],v:[88,41,10,0.2,0.9,2.8,4.7,0.17,320,33,12,0.3,0.24,5.9,0,0,835,0.66,13,19,0.14,0.07,0.06,0.98,35,0.1,0]},
+{en:"Tomato",de:"Tomate",portion:120,pl:["piece","Stück"],v:[94,18,3.9,0.2,0.9,1.2,2.6,0.01,237,10,11,0.27,0.17,14,0,0,42,0.54,7.9,15,0.08,0.04,0.02,0.59,24,0.5,0]},
+{en:"Cucumber",de:"Gurke",portion:100,pl:["piece","Stück"],v:[96,15,3.6,0.1,0.7,0.5,1.7,0.01,147,16,13,0.28,0.2,2.8,0,0,5,0.03,16,7,0.04,0.03,0.03,0.1,24,0.1,0]},
+{en:"Sausage (Bratwurst)",de:"Bratwurst",portion:100,pl:["piece","Stück"],v:[55,300,1,27,13,0,0.5,1.8,300,20,15,0.9,2,1,0.3,0.8,20,0.4,2,5,0.25,0.3,0.15,3,150,8,3]},
+{en:"Ham (cooked)",de:"Kochschinken",portion:30,pl:["slice","Scheibe"],v:[72,120,1,4,19,0,0.5,2.2,350,10,18,0.7,1.8,0,0.4,0.6,15,0.3,1,3,0.35,0.45,0.15,4.5,250,10,3]},
+{en:"Honey",de:"Honig",portion:20,pl:["tablespoon","Esslöffel"],v:[17,304,82,0,0.3,0.2,82,0.01,52,6,2,0.42,0.22,0.5,0,0,0,0,0,2,0.02,0,0.04,0.12,4,0,0]},
+{en:"Pizza (Margherita)",de:"Pizza (Margherita)",portion:350,pl:["pizza","Pizza"],v:[45,266,33,10,11,2.3,3.6,1.4,200,180,25,1.8,1.5,3,0.2,0.6,80,1.2,10,25,0.1,0.15,0.25,2.5,220,8,5]},
+{en:"French fries",de:"Pommes frites",portion:150,pl:["portion","Portion"],v:[45,312,41,15,3.4,3.8,0.3,0.5,579,18,35,0.8,0.5,9.7,0,0,1,1.2,12,25,0.53,0.12,0.03,2.3,150,1,0]}
+];
+const KEY="myfood-v1";
+const $=id=>document.getElementById(id);
+function todayStr(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+let state=load();
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.today)return s;}catch(e){}
+  return {lang:"en",selected:["potassium","calcium","magnesium","iron","vitC","vitD","vitB12"],
+    customFoods:[],today:{date:todayStr(),entries:[]},history:[]};
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function t(k){return (I18N[state.lang]||I18N.en)[k]||I18N.en[k]||k;}
+function nName(n){return n.names[LANGS.indexOf(state.lang)]||n.names[0];}
+function fName(f){return state.lang==="de"&&f.de?f.de:f.en;}
+function allFoods(){return FOODS.concat(state.customFoods);}
+function findFood(name){
+  name=(name||"").trim().toLowerCase();if(!name)return null;
+  return allFoods().find(f=>fName(f).toLowerCase()===name||f.en.toLowerCase()===name||(f.de||"").toLowerCase()===name)
+      || allFoods().find(f=>fName(f).toLowerCase().includes(name)||f.en.toLowerCase().includes(name))||null;
+}
+// Automatic day change: archive yesterday into history, today starts at zero.
+function rollover(){
+  const now=todayStr();
+  if(state.today.date!==now){
+    if(state.today.entries.length)state.history.push({date:state.today.date,entries:state.today.entries});
+    state.today={date:now,entries:[]};save();
+  }
+}
+function totals(entries){
+  const tot=NUTRIENTS.map(()=>0);
+  entries.forEach(e=>{const f=allFoods().find(x=>x.en===e.food)||e.snapshot;if(!f)return;
+    f.v.forEach((val,i)=>{tot[i]+=val*e.grams/100;});});
+  return tot;
+}
+function fmt(x){return x>=100?Math.round(x).toLocaleString(state.lang):x>=10?(Math.round(x*10)/10).toLocaleString(state.lang):(Math.round(x*100)/100).toLocaleString(state.lang);}
+function nutrientHTML(n,tot){
+  const i=NUTRIENTS.indexOf(n),pct=tot[i]/n.ref*100;
+  const over=n.max&&pct>100;
+  return '<div class="nutrient"><div class="row"><span>'+nName(n)+' <span class="amt">'+fmt(tot[i])+' / '+fmt(n.ref)+' '+n.unit+'</span></span>'+
+    '<span class="pct">'+Math.round(pct)+' %</span></div>'+
+    '<div class="bar"><div class="'+(over?"over":"")+'" style="width:'+Math.min(pct,100)+'%"></div></div></div>';
+}
+function render(){
+  document.documentElement.lang=state.lang;$("lang").value=state.lang;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);});
+  $("foodSearch").placeholder=t("searchFood");
+  $("foodList").innerHTML=allFoods().map(f=>'<option value="'+fName(f).replace(/"/g,"&quot;")+'">').join("");
+  $("todayDate").textContent=new Date(state.today.date+"T12:00:00").toLocaleDateString(state.lang);
+  const tot=totals(state.today.entries);
+  $("coreNutrients").innerHTML=NUTRIENTS.filter(n=>n.core).map(n=>nutrientHTML(n,tot)).join("");
+  const extra=NUTRIENTS.filter(n=>!n.core&&state.selected.includes(n.id));
+  $("extraNutrients").innerHTML=extra.length?extra.map(n=>nutrientHTML(n,tot)).join(""):'<p class="empty">—</p>';
+  $("nutrientChecks").innerHTML=NUTRIENTS.filter(n=>!n.core).map(n=>
+    '<label><input type="checkbox" data-nut="'+n.id+'" '+(state.selected.includes(n.id)?"checked":"")+'> '+nName(n)+'</label>').join("");
+  document.querySelectorAll("[data-nut]").forEach(cb=>cb.addEventListener("change",()=>{
+    if(cb.checked)state.selected.push(cb.dataset.nut);
+    else state.selected=state.selected.filter(id=>id!==cb.dataset.nut);
+    save();render();
+  }));
+  $("entries").innerHTML=state.today.entries.map((e,i)=>{
+    const f=allFoods().find(x=>x.en===e.food)||e.snapshot;
+    return '<li><span>'+(f?fName(f):e.food)+' · '+fmt(e.grams)+' g/ml</span>'+
+      '<button class="small danger" data-del="'+i+'" aria-label="delete">✕</button></li>';}).join("");
+  $("entriesEmpty").style.display=state.today.entries.length?"none":"block";
+  document.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{
+    state.today.entries.splice(+b.dataset.del,1);save();render();}));
+  renderCustom();renderStats();updatePortionHint();
+}
+function renderCustom(){
+  const prev={};document.querySelectorAll("[data-cf]").forEach(inp=>prev[inp.dataset.cf]=inp.value);
+  $("customGrid").innerHTML='<label>'+t("name")+'<input data-cf="name" value="'+(prev.name||"").replace(/"/g,"&quot;")+'"></label>'+
+    NUTRIENTS.map(n=>'<label>'+nName(n)+' ('+n.unit+')<input data-cf="'+n.id+'" type="number" step="any" min="0" value="'+(prev[n.id]||"")+'"></label>').join("");
+}
+function updatePortionHint(){
+  const f=findFood($("foodSearch").value);
+  $("portionHint").textContent=f?t("perPortion")+" "+fmt(f.portion||100)+" g/ml ("+((f.pl&&(state.lang==="de"?f.pl[1]:f.pl[0]))||"")+")":"";
+}
+function dayPct(day){
+  const tot=totals(day.entries);
+  return NUTRIENTS.map((n,i)=>tot[i]/n.ref*100);
+}
+function renderStats(){
+  const days=state.history.slice().sort((a,b)=>a.date<b.date?-1:1);
+  const has=days.length>0;
+  $("statsEmpty").style.display=has?"none":"block";
+  $("statsSummary").innerHTML=has?'<p class="note">'+days.length+' '+t("days")+' · '+days.reduce((s,d)=>s+d.entries.length,0)+' '+t("entriesCount")+'</p>':"";
+  const last7=days.slice(-7);
+  const eIdx=NUTRIENTS.findIndex(n=>n.id==="energy");
+  $("chart7").innerHTML=last7.map(d=>{const p=dayPct(d)[eIdx];
+    return '<div class="crow"><span>'+d.date+'</span><div class="bar"><div style="width:'+Math.min(p,100)+'%"></div></div><span>'+Math.round(p)+' %</span></div>';}).join("");
+  const shown=NUTRIENTS.filter(n=>n.core||state.selected.includes(n.id));
+  function avg(list,n){if(!list.length)return "—";const i=NUTRIENTS.indexOf(n);
+    return Math.round(list.reduce((s,d)=>s+dayPct(d)[i],0)/list.length)+" %";}
+  $("avgTable").innerHTML=has?'<tr><th></th><th>'+t("avg7")+'</th><th>'+t("avg30")+'</th><th>'+t("allDays")+'</th></tr>'+
+    shown.map(n=>'<tr><td>'+nName(n)+'</td><td>'+avg(days.slice(-7),n)+'</td><td>'+avg(days.slice(-30),n)+'</td><td>'+avg(days,n)+'</td></tr>').join(""):"";
+  const coreIdx=["water","energy","carbs","fat","protein"].map(id=>NUTRIENTS.findIndex(n=>n.id===id));
+  $("historyTable").innerHTML=has?'<tr><th>'+t("day")+'</th>'+coreIdx.map(i=>'<th>'+nName(NUTRIENTS[i])+'</th>').join("")+'</tr>'+
+    days.slice().reverse().map(d=>{const p=dayPct(d);
+      return '<tr><td>'+d.date+'</td>'+coreIdx.map(i=>'<td>'+Math.round(p[i])+' %</td>').join("")+'</tr>';}).join(""):"";
+}
+function msg(s){$("msg").textContent=s;}
+$("lang").addEventListener("change",e=>{state.lang=e.target.value;save();render();});
+$("foodSearch").addEventListener("input",updatePortionHint);
+$("addBtn").addEventListener("click",()=>{
+  const f=findFood($("foodSearch").value);
+  if(!f){alert(t("unknownFood"));return;}
+  const amt=parseFloat($("amount").value)||0;if(amt<=0)return;
+  const grams=$("unit").value==="portion"?amt*(f.portion||100):amt;
+  state.today.entries.push({food:f.en,grams:grams,snapshot:{en:f.en,de:f.de,v:f.v}});
+  save();render();
+});
+$("customBtn").addEventListener("click",()=>{
+  const get=id=>{const el=document.querySelector('[data-cf="'+id+'"]');return el?el.value:"";};
+  const name=get("name").trim();if(!name)return;
+  const food={en:name,de:name,portion:100,pl:["portion","Portion"],
+    v:NUTRIENTS.map(n=>parseFloat(get(n.id))||0)};
+  state.customFoods=state.customFoods.filter(f=>f.en!==name);state.customFoods.push(food);
+  save();render();$("foodSearch").value=name;updatePortionHint();msg(t("saved"));
+});
+$("finishDay").addEventListener("click",()=>{
+  if(state.today.entries.length)state.history.push({date:state.today.date,entries:state.today.entries});
+  state.today={date:todayStr(),entries:[]};save();render();alert(t("archived"));
+});
+$("tabToday").addEventListener("click",()=>{
+  $("viewToday").classList.remove("hidden");$("viewStats").classList.add("hidden");
+  $("tabToday").classList.add("active");$("tabStats").classList.remove("active");});
+$("tabStats").addEventListener("click",()=>{
+  $("viewStats").classList.remove("hidden");$("viewToday").classList.add("hidden");
+  $("tabStats").classList.add("active");$("tabToday").classList.remove("active");renderStats();});
+$("exportBtn").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="myfood-export.json";a.click();URL.revokeObjectURL(a.href);});
+$("importBtn").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",e=>{
+  const file=e.target.files[0];if(!file)return;
+  file.text().then(txt=>{const s=JSON.parse(txt);
+    if(s&&s.today&&Array.isArray(s.history)){state=s;rollover();save();render();msg(t("imported"));}});
+});
+rollover();render();
+</script>
+</body>
+</html>
