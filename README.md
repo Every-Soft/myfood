@@ -12,11 +12,13 @@ your daily reference values you have reached, in percent.
 - **Built-in food database** with typical values per 100 g / 100 ml, amounts
   in grams/millilitres or in portions (glass, slice, bowl …).
 - **Your own foods** can be added with their values per 100 g / 100 ml.
-- **Daily reset at 06:00:** your day starts at 06:00 in the morning, not at
-  midnight. Anything you log between 00:00 and 05:59 still counts toward
-  yesterday – because a new day only begins once you have slept. At 06:00
-  yesterday moves into the statistics and today starts at zero. Existing
-  entries are never moved or deleted by this.
+- **Daily reset at your time (default 06:00):** your day starts when you
+  say so – 06:00 in the morning by default, adjustable from 00:00 to 12:00
+  right in the app, and saved in your browser. Anything you log before your
+  reset time still counts toward yesterday – because a new day only begins
+  once you have slept. At the reset time yesterday moves into the statistics
+  and today starts at zero. Changing the time never moves or deletes
+  existing entries.
 - **Statistics tab:** last 7 days chart, 7/30-day and overall averages,
   and the full history in percent of the daily reference values.
 - **8 languages:** English, Deutsch, Español, Français, Italiano, 中文,
@@ -41,13 +43,13 @@ https://www.paypal.me/MLehnen611
 
 MIT – see [LICENSE](LICENSE).
 
-## Day boundary (06:00) in all languages
+## Day boundary (adjustable, default 06:00) in all languages
 
-- **English:** Your day starts at 06:00 – anything before that counts toward yesterday.
-- **Deutsch:** Dein Tag startet um 06:00 Uhr – alles davor zählt noch zu gestern.
-- **Español:** Tu día empieza a las 06:00: todo lo anterior cuenta para ayer.
-- **Français :** Ta journée commence à 06:00 : tout ce qui précède compte pour la veille.
-- **Italiano:** La tua giornata inizia alle 06:00: tutto ciò che viene prima conta per ieri.
-- **中文：** 你的一天从06:00开始——在此之前的记录算作昨天。
-- **हिन्दी:** आपका दिन 06:00 बजे शुरू होता है – उससे पहले की हर चीज़ कल में गिनी जाती है।
-- **Русский:** Ваш день начинается в 06:00 — всё до этого относится ко вчерашнему дню.
+- **English:** Your day starts at the time you choose (default 06:00, adjustable 00:00–12:00 in the app) – anything before that counts toward yesterday. Changing the time never moves old entries.
+- **Deutsch:** Dein Tag startet zu der Zeit, die du wählst (Standard 06:00 Uhr, in der App einstellbar von 00:00 bis 12:00 Uhr) – alles davor zählt noch zu gestern. Die Zeit zu ändern verschiebt keine alten Einträge.
+- **Español:** Tu día empieza a la hora que elijas (por defecto 06:00, ajustable de 00:00 a 12:00 en la app): todo lo anterior cuenta para ayer. Cambiar la hora nunca mueve las entradas antiguas.
+- **Français :** Ta journée commence à l'heure que tu choisis (06:00 par défaut, réglable de 00:00 à 12:00 dans l'app) : tout ce qui précède compte pour la veille. Changer l'heure ne déplace jamais les anciennes entrées.
+- **Italiano:** La tua giornata inizia all'ora che scegli (06:00 di default, regolabile da 00:00 a 12:00 nell'app): tutto ciò che viene prima conta per ieri. Cambiare l'ora non sposta mai le voci vecchie.
+- **中文：** 你的一天从你选择的时间开始（默认06:00，可在应用中设置为00:00–12:00）——在此之前的记录算作昨天。更改时间不会移动旧记录。
+- **हिन्दी:** आपका दिन आपके चुने हुए समय पर शुरू होता है (डिफ़ॉल्ट 06:00, ऐप में 00:00–12:00 तक बदला जा सकता है) – उससे पहले की हर चीज़ कल में गिनी जाती है। समय बदलने से पुरानी प्रविष्टियाँ कभी नहीं बदलतीं।
+- **Русский:** Ваш день начинается в выбранное вами время (по умолчанию 06:00, в приложении можно настроить 00:00–12:00) — всё до этого относится ко вчерашнему дню. Изменение времени никогда не перемещает старые записи.
